@@ -21,6 +21,9 @@
   APT repository, while `9vm` keeps the lean headless base (v5).
 - Provision `9help` inside every guest with a VM-accurate command
   reference.
+- Attach a USB tablet to GUI VMs so the QEMU GTK window tracks the
+  pointer absolutely — the default relative PS/2 mouse is unusable
+  there.
 
 ## 2.8.18
 

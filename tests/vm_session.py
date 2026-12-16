@@ -84,6 +84,7 @@ with patch.object(vm, "require_tool", side_effect=lambda name: f"/usr/bin/{name}
     gui_command = vm.qemu_base_args(
         "test-vm", "/tmp/terminal9-test.qcow2", key_file=test_key, gui=True)
 assert gui_command[gui_command.index("-display") + 1] == "gtk"
+assert "qemu-xhci" in gui_command and "usb-tablet" in gui_command
 assert "encrypted" in vm.DISK_NAME
 print("PASS: VM has path-aware Debian guest setup, DHCP/APT, signal-safe serial, and encrypted disks")
 

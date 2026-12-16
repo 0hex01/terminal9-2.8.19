@@ -343,6 +343,9 @@ def qemu_base_args(name, disk, seed=None, accel_mode=None, key_file=None,
         "-drive", drive,
         "-nic", "user,model=virtio-net-pci,restrict=off",
         "-display", "gtk" if gui else "none",
+        # USB tablet gives the GTK window absolute pointer tracking;
+        # the default PS/2 mouse is relative and barely usable there.
+        *(["-device", "qemu-xhci", "-device", "usb-tablet"] if gui else []),
         "-chardev", "stdio,id=serial0,signal=off",
         "-serial", "chardev:serial0", "-monitor", "none",
         "-no-reboot",
