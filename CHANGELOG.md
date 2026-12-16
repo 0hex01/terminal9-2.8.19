@@ -22,8 +22,11 @@
 - Provision `9help` inside every guest with a VM-accurate command
   reference.
 - Attach a USB tablet to GUI VMs so the QEMU GTK window tracks the
-  pointer absolutely — the default relative PS/2 mouse is unusable
-  there.
+  pointer absolutely (mouse and trackpad) — the default relative PS/2
+  mouse is unusable there.
+- Bump the desktop base to v2: explicit graphical.target + lightdm
+  enablement so GUI guests boot straight into the XFCE desktop, and
+  virtio-vga for proper display resolution.
 
 ## 2.8.18
 

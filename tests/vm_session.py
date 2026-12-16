@@ -45,14 +45,15 @@ assert "renderer: networkd" in net_config
 assert 'name: "en*"' in net_config and "dhcp4: true" in net_config
 assert vm.PREPARED_NAME.endswith("-v5.qcow2")
 assert vm.INSTANCE_ID == "terminal9-headless-v5"
-assert vm.GUI_PREPARED_NAME.endswith("desktop-v1.qcow2")
-assert vm.GUI_INSTANCE_ID == "terminal9-desktop-v1"
+assert vm.GUI_PREPARED_NAME.endswith("desktop-v2.qcow2")
+assert vm.GUI_INSTANCE_ID == "terminal9-desktop-v2"
 assert vm.CONTROL_CODES["vm-pause"] == b"U"
 assert vm.CONTROL_CODES["vm-gui"] == b"G"
 
 gui_config = vm.cloud_config(gui=True).lower()
 assert "lightdm" in gui_config and "autologin-user=terminal9" in gui_config
 assert "task-xfce-desktop" in gui_config
+assert "graphical.target" in gui_config
 assert "0hex01.github.io/0hex01-apt-repo" in gui_config
 assert "install, -y, terminal9" in gui_config
 assert "9help" in config and "9help" in gui_config
@@ -85,6 +86,7 @@ with patch.object(vm, "require_tool", side_effect=lambda name: f"/usr/bin/{name}
         "test-vm", "/tmp/terminal9-test.qcow2", key_file=test_key, gui=True)
 assert gui_command[gui_command.index("-display") + 1] == "gtk"
 assert "qemu-xhci" in gui_command and "usb-tablet" in gui_command
+assert gui_command[gui_command.index("-vga") + 1] == "virtio"
 assert "encrypted" in vm.DISK_NAME
 print("PASS: VM has path-aware Debian guest setup, DHCP/APT, signal-safe serial, and encrypted disks")
 

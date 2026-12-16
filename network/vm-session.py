@@ -25,8 +25,8 @@ IMAGE_NAME = "debian-13-genericcloud-amd64.qcow2"
 IMAGE_ROOT = "https://cloud.debian.org/images/cloud/trixie/latest"
 PREPARED_NAME = "terminal9-debian13-headless-v5.qcow2"
 INSTANCE_ID = "terminal9-headless-v5"
-GUI_PREPARED_NAME = "terminal9-debian13-desktop-v1.qcow2"
-GUI_INSTANCE_ID = "terminal9-desktop-v1"
+GUI_PREPARED_NAME = "terminal9-debian13-desktop-v2.qcow2"
+GUI_INSTANCE_ID = "terminal9-desktop-v2"
 DISK_NAME = "terminal9-vm-encrypted.qcow2"
 LEGACY_DISK_NAME = "terminal9-vm.qcow2"
 DISK_SIZE = "24G"
@@ -190,7 +190,9 @@ def cloud_config(gui=False):
       autologin-user=terminal9
       autologin-user-timeout=0
 """ if gui else "")
-    desktop_runcmd = ("""  - [install, -d, -m, "0755", /etc/apt/keyrings]
+    desktop_runcmd = ("""  - [systemctl, set-default, graphical.target]
+  - [systemctl, enable, lightdm.service]
+  - [install, -d, -m, "0755", /etc/apt/keyrings]
   - [bash, -lc, "curl -fsSL https://0hex01.github.io/0hex01-apt-repo/0hex01.gpg -o /etc/apt/keyrings/0hex01.gpg && chmod 0644 /etc/apt/keyrings/0hex01.gpg"]
   - [bash, -lc, "printf 'deb [arch=amd64 signed-by=/etc/apt/keyrings/0hex01.gpg] https://0hex01.github.io/0hex01-apt-repo stable main\\n' > /etc/apt/sources.list.d/0hex01.list"]
   - [apt-get, update]
@@ -343,9 +345,12 @@ def qemu_base_args(name, disk, seed=None, accel_mode=None, key_file=None,
         "-drive", drive,
         "-nic", "user,model=virtio-net-pci,restrict=off",
         "-display", "gtk" if gui else "none",
-        # USB tablet gives the GTK window absolute pointer tracking;
-        # the default PS/2 mouse is relative and barely usable there.
-        *(["-device", "qemu-xhci", "-device", "usb-tablet"] if gui else []),
+        # USB tablet gives the GTK window absolute pointer tracking (host
+        # mouse and trackpad alike); the default PS/2 mouse is relative and
+        # barely usable there. virtio-vga gives the desktop proper
+        # resolution modes via the guest's modesetting driver.
+        *(["-vga", "virtio",
+           "-device", "qemu-xhci", "-device", "usb-tablet"] if gui else []),
         "-chardev", "stdio,id=serial0,signal=off",
         "-serial", "chardev:serial0", "-monitor", "none",
         "-no-reboot",
