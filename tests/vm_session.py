@@ -24,6 +24,7 @@ SPEC.loader.exec_module(vm)
 config = vm.cloud_config().lower()
 assert "terminal9" in config and "nopasswd" in config
 assert "serial-getty@ttys0" in config and "agetty --autologin terminal9" in config
+assert "getty@tty1" in config and config.count("autologin terminal9") >= 2
 assert "org.terminal9.control" in config and "terminal9-vm-control" in config
 assert "xfce" not in config and "lightdm" not in config
 assert "terminal9_vm_ready" in config

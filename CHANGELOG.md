@@ -9,6 +9,9 @@
   VMs are marked `(paused)` in the `9open`/`9vmopen` pickers.
 - Bump the prepared Debian guest base to v4 so newly provisioned guests
   gain the `9vm-gui` host-control command alongside the existing set.
+- Auto-login `terminal9` on the guest's virtual console (`tty1`) so the
+  `9vm-gui` display window lands on a shell instead of an unusable login
+  prompt — the account is password-locked, matching the serial console.
 
 ## 2.8.18
 

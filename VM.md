@@ -106,4 +106,7 @@ host compromise through a QEMU or kernel vulnerability.
 
 Guest GUI applications have no display to attach to and will not be shown,
 unless the VM was started with `9vm-gui`, which gives the guest a QEMU GTK
-display window.
+display window. The display's virtual console (`tty1`) auto-logs in as
+`terminal9`, the same as the serial console in the pane; there is no
+password — the account is password-locked, and `sudo` is passwordless.
+Exiting the shell on either console powers the VM off.

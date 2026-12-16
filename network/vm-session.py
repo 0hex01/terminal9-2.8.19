@@ -172,6 +172,12 @@ write_files:
       [Service]
       ExecStart=
       ExecStart=-/sbin/agetty --autologin terminal9 --noclear %I 115200
+  - path: /etc/systemd/system/getty@tty1.service.d/terminal9.conf
+    permissions: '0644'
+    content: |
+      [Service]
+      ExecStart=
+      ExecStart=-/sbin/agetty --autologin terminal9 --noclear %I $TERM
   - path: /etc/udev/rules.d/99-terminal9-vm-control.rules
     permissions: '0644'
     content: |
@@ -195,9 +201,9 @@ write_files:
     defer: true
     permissions: '0600'
     content: |
-      if [ "$(/usr/bin/tty 2>/dev/null)" = "/dev/ttyS0" ]; then
-        /usr/bin/sudo /usr/sbin/poweroff
-      fi
+      case "$(/usr/bin/tty 2>/dev/null)" in
+        /dev/ttyS0|/dev/tty1) /usr/bin/sudo /usr/sbin/poweroff ;;
+      esac
   - path: /home/terminal9/.bashrc
     owner: terminal9:terminal9
     defer: true
@@ -237,6 +243,7 @@ write_files:
 runcmd:
   - [systemctl, daemon-reload]
   - [systemctl, enable, serial-getty@ttyS0.service]
+  - [systemctl, enable, getty@tty1.service]
   - [bash, -lc, "for c in 9clear 9save 9open 9delete 9vmopen 9vmdelete 9vmpause 9vm-gui 9private; do ln -sf /usr/local/bin/terminal9-vm-control /usr/local/bin/$c; done"]
   - [bash, -lc, "udevadm control --reload-rules; udevadm trigger --subsystem-match=virtio-ports"]
   - [mkdir, -p, /home/terminal9/Documents, /home/terminal9/Downloads, /home/terminal9/Projects, /home/terminal9/Workspace]
