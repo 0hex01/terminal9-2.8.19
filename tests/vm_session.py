@@ -93,7 +93,8 @@ assert gui_command[gui_command.index("-display") + 1] == "gtk,grab-on-hover=on"
 assert gui_command.count("-display") == 1
 assert "qemu-xhci" in gui_command and "usb-tablet" in gui_command
 assert "virtio-tablet-pci" in gui_command and "virtio-keyboard-pci" in gui_command
-assert gui_command[gui_command.index("-vga") + 1] == "virtio"
+assert gui_command[gui_command.index("-vga") + 1] == "none"
+assert "virtio-vga,xres=1280,yres=800" in gui_command
 assert "encrypted" in vm.DISK_NAME
 print("PASS: VM has path-aware Debian guest setup, DHCP/APT, signal-safe serial, and encrypted disks")
 

@@ -131,7 +131,7 @@ apt-get install -y curl ca-certificates task-xfce-desktop lightdm \
 # until the reboot below. The debconf pre-answer is required — removing
 # the running kernel otherwise defaults to abort.
 for p in $(dpkg-query -W 'linux-image-*-cloud-amd64' 2>/dev/null | cut -f1); do
-    echo "$p $p/postrm/removing-running-kernel boolean false" | debconf-set-selections
+    for phase in prerm postrm; do echo "$p $p/$phase/removing-running-kernel boolean false" | debconf-set-selections; done
 done
 apt-get purge -y 'linux-image-*-cloud-amd64' || true
 install -d -m 0755 /etc/apt/keyrings
@@ -255,7 +255,7 @@ def cloud_config(gui=False):
 """ if gui else "")
     desktop_runcmd = ("""  - [systemctl, set-default, graphical.target]
   - [systemctl, enable, lightdm.service]
-  - [bash, -lc, "for p in $(dpkg-query -W 'linux-image-*-cloud-amd64' 2>/dev/null | cut -f1); do echo \\\"$p $p/postrm/removing-running-kernel boolean false\\\" | debconf-set-selections; done; DEBIAN_FRONTEND=noninteractive apt-get purge -y 'linux-image-*-cloud-amd64' || true"]
+  - [bash, -lc, "for p in $(dpkg-query -W 'linux-image-*-cloud-amd64' 2>/dev/null | cut -f1); do echo \\\"$p $p/prerm/removing-running-kernel boolean false\\\" | debconf-set-selections; done; DEBIAN_FRONTEND=noninteractive apt-get purge -y 'linux-image-*-cloud-amd64' || true"]
   - [install, -d, -m, "0755", /etc/apt/keyrings]
   - [bash, -lc, "curl -fsSL https://0hex01.github.io/0hex01-apt-repo/0hex01.gpg -o /etc/apt/keyrings/0hex01.gpg && chmod 0644 /etc/apt/keyrings/0hex01.gpg"]
   - [bash, -lc, "printf 'deb [arch=amd64 signed-by=/etc/apt/keyrings/0hex01.gpg] https://0hex01.github.io/0hex01-apt-repo stable main\\n' > /etc/apt/sources.list.d/0hex01.list"]
@@ -423,7 +423,7 @@ def qemu_base_args(name, disk, seed=None, accel_mode=None, key_file=None,
         # independent paths; the default PS/2 mouse is relative and barely
         # usable there. virtio-vga gives the desktop proper resolution
         # modes via the guest's modesetting driver.
-        *(["-vga", "virtio",
+        *(["-vga", "none", "-device", "virtio-vga,xres=1280,yres=800",
            "-fw_cfg", "name=opt/terminal9.gui,string=1",
            "-device", "qemu-xhci", "-device", "usb-tablet",
            "-device", "virtio-tablet-pci",
