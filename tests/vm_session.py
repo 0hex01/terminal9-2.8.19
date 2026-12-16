@@ -27,7 +27,9 @@ assert "root:toor" in config
 assert "serial-getty@ttys0" in config and "agetty --autologin terminal9" in config
 assert "getty@tty1" in config and config.count("autologin terminal9") >= 2
 assert "org.terminal9.control" in config and "terminal9-vm-control" in config
-assert "xfce" not in config and "lightdm" not in config
+# headless guests only carry the self-upgrade script — no desktop packages
+assert "packages:" not in config
+assert "path: /etc/lightdm/" not in config
 assert "terminal9_vm_ready" in config
 assert "package_update: true" in config
 assert "9vmpause" in config
@@ -43,10 +45,10 @@ assert "sudo apt update" in config and "sudo apt install package" in config
 net_config = vm.network_config().lower()
 assert "renderer: networkd" in net_config
 assert 'name: "en*"' in net_config and "dhcp4: true" in net_config
-assert vm.PREPARED_NAME.endswith("-v5.qcow2")
-assert vm.INSTANCE_ID == "terminal9-headless-v5"
-assert vm.GUI_PREPARED_NAME.endswith("desktop-v2.qcow2")
-assert vm.GUI_INSTANCE_ID == "terminal9-desktop-v2"
+assert vm.PREPARED_NAME.endswith("-v6.qcow2")
+assert vm.INSTANCE_ID == "terminal9-headless-v6"
+assert vm.GUI_PREPARED_NAME.endswith("desktop-v3.qcow2")
+assert vm.GUI_INSTANCE_ID == "terminal9-desktop-v3"
 assert vm.CONTROL_CODES["vm-pause"] == b"U"
 assert vm.CONTROL_CODES["vm-gui"] == b"G"
 
@@ -54,10 +56,13 @@ gui_config = vm.cloud_config(gui=True).lower()
 assert "lightdm" in gui_config and "autologin-user=terminal9" in gui_config
 assert "task-xfce-desktop" in gui_config
 assert "graphical.target" in gui_config
+assert "terminal9-desktop-setup" in config
+assert "terminal9-desktop-setup" in gui_config
+assert "opt/terminal9.gui" in config
 assert "0hex01.github.io/0hex01-apt-repo" in gui_config
 assert "install, -y, terminal9" in gui_config
 assert "9help" in config and "9help" in gui_config
-assert "lightdm" not in config and "task-xfce-desktop" not in config
+# headless config references the tools only inside the self-upgrade script
 assert vm.PAUSE_TAG == "terminal9-migration-v2"
 
 test_key = "/dev/shm/terminal9-test-key"

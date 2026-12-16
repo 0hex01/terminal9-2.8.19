@@ -23,10 +23,10 @@ import urllib.request
 
 IMAGE_NAME = "debian-13-genericcloud-amd64.qcow2"
 IMAGE_ROOT = "https://cloud.debian.org/images/cloud/trixie/latest"
-PREPARED_NAME = "terminal9-debian13-headless-v5.qcow2"
-INSTANCE_ID = "terminal9-headless-v5"
-GUI_PREPARED_NAME = "terminal9-debian13-desktop-v2.qcow2"
-GUI_INSTANCE_ID = "terminal9-desktop-v2"
+PREPARED_NAME = "terminal9-debian13-headless-v6.qcow2"
+INSTANCE_ID = "terminal9-headless-v6"
+GUI_PREPARED_NAME = "terminal9-debian13-desktop-v3.qcow2"
+GUI_INSTANCE_ID = "terminal9-desktop-v3"
 DISK_NAME = "terminal9-vm-encrypted.qcow2"
 LEGACY_DISK_NAME = "terminal9-vm.qcow2"
 DISK_SIZE = "24G"
@@ -106,6 +106,42 @@ Terminal9 VM commands
 HELP
 """
 
+# Self-upgrade service: when the host launches this guest with a display
+# (9vm-gui passes the opt/terminal9.gui fw_cfg flag) and no desktop
+# manager is installed, provision XFCE + LightDM + Terminal9 once.
+GUEST_DESKTOP_SETUP = r"""#!/bin/sh
+flag=/sys/firmware/qemu_fw_cfg/by_name/opt/terminal9.gui/raw
+[ -f "$flag" ] || exit 0
+command -v lightdm >/dev/null 2>&1 && exit 0
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y curl ca-certificates task-xfce-desktop lightdm \
+    xserver-xorg-input-libinput
+install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://0hex01.github.io/0hex01-apt-repo/0hex01.gpg \
+    -o /etc/apt/keyrings/0hex01.gpg && chmod 0644 /etc/apt/keyrings/0hex01.gpg
+printf 'deb [arch=amd64 signed-by=/etc/apt/keyrings/0hex01.gpg] https://0hex01.github.io/0hex01-apt-repo stable main\n' \
+    > /etc/apt/sources.list.d/0hex01.list
+apt-get update
+apt-get install -y terminal9 || true
+systemctl set-default graphical.target
+mkdir -p /etc/lightdm/lightdm.conf.d
+printf '[Seat:*]\nautologin-user=terminal9\nautologin-user-timeout=0\n' \
+    > /etc/lightdm/lightdm.conf.d/terminal9.conf
+systemctl enable --now lightdm
+"""
+
+GUEST_DESKTOP_UNIT = """[Unit]
+Description=Terminal9 desktop self-setup for GUI launches
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=0
+ExecStart=/usr/local/bin/terminal9-desktop-setup
+"""
+
 
 def require_tool(name):
     path = shutil.which(name)
@@ -178,6 +214,8 @@ def ensure_cloud_image(target_dir):
 def cloud_config(gui=False):
     control = textwrap.indent(GUEST_CONTROL.strip(), "      ")
     help_text = textwrap.indent(GUEST_HELP.strip(), "      ")
+    setup = textwrap.indent(GUEST_DESKTOP_SETUP.strip(), "      ")
+    unit = textwrap.indent(GUEST_DESKTOP_UNIT.strip(), "      ")
     packages = ("""packages:
   - curl
   - ca-certificates
@@ -298,10 +336,19 @@ write_files:
     permissions: '0755'
     content: |
 {help_text}
+  - path: /usr/local/bin/terminal9-desktop-setup
+    permissions: '0755'
+    content: |
+{setup}
+  - path: /etc/systemd/system/terminal9-desktop-setup.service
+    permissions: '0644'
+    content: |
+{unit}
 runcmd:
   - [systemctl, daemon-reload]
   - [systemctl, enable, serial-getty@ttyS0.service]
   - [systemctl, enable, getty@tty1.service]
+  - [systemctl, enable, terminal9-desktop-setup.service]
   - [bash, -lc, "for c in 9clear 9save 9open 9delete 9vmopen 9vmdelete 9vmpause 9vm-gui 9private; do ln -sf /usr/local/bin/terminal9-vm-control /usr/local/bin/$c; done"]
   - [bash, -lc, "udevadm control --reload-rules; udevadm trigger --subsystem-match=virtio-ports"]
   - [mkdir, -p, /home/terminal9/Documents, /home/terminal9/Downloads, /home/terminal9/Projects, /home/terminal9/Workspace]
@@ -352,6 +399,7 @@ def qemu_base_args(name, disk, seed=None, accel_mode=None, key_file=None,
         # usable there. virtio-vga gives the desktop proper resolution
         # modes via the guest's modesetting driver.
         *(["-vga", "virtio",
+           "-fw_cfg", "name=opt/terminal9.gui,string=1",
            "-device", "qemu-xhci", "-device", "usb-tablet",
            "-device", "virtio-tablet-pci",
            "-device", "virtio-keyboard-pci"] if gui else []),

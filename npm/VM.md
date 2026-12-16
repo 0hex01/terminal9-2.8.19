@@ -6,7 +6,13 @@ variant instead: the same guest plus XFCE, LightDM auto-login to the
 `terminal9` desktop, and the Terminal9 package installed from the maintainer
 APT repository — QEMU's GTK display window shows the desktop, and the
 serial console still runs in the pane. Each variant has its own prepared
-base, so headless VMs stay small and provision quickly. This is separate
+base, so headless VMs stay small and provision quickly.
+
+`9vm-gui` also passes a firmware flag the guest can read; a baked-in
+`terminal9-desktop-setup` service checks it at every boot and installs the
+desktop stack automatically if the guest has none — so even a guest
+provisioned as headless self-converts the first time it is opened with
+`9vm-gui` (first boot runs a long apt install before LightDM appears). This is separate
 from `9sandbox`, which remains the offline bubblewrap sandbox described in
 [SANDBOX.md](SANDBOX.md).
 

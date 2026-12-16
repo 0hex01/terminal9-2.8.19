@@ -30,6 +30,11 @@
 - Add virtio-tablet/virtio-keyboard input devices and GTK grab-on-hover,
   and pin xserver-xorg-input-libinput in desktop guests — pointer input
   now works in X sessions regardless of the guest's USB stack state.
+- Pass an opt/terminal9.gui fw_cfg flag to GUI launches; a provisioned
+  terminal9-desktop-setup service reads it and auto-installs the
+  XFCE/LightDM/Terminal9 desktop stack on any guest that lacks one —
+  headless guests self-convert on their first 9vm-gui boot. Bases
+  bump to headless-v6 / desktop-v3.
 
 ## 2.8.18
 
