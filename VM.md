@@ -53,9 +53,11 @@ copy-on-write disk in `~/.local/share/terminal9/vms/`.
 - Run `9save` in the guest to open the name/overwrite dialog and keep its disk.
 - Run `9open` in a VM pane to select a different saved VM.
 - Run `9vmopen` from any pane to start a saved VM directly.
-- Run `9vmpause` inside a saved VM to save RAM/device state, stop QEMU, and
-  return to a regular pane. Run `9save` first for an unsaved VM. `9vmopen`
-  resumes the paused state.
+- Run `9vmpause` inside a VM (or from the pane's host shell) to save
+  RAM/device state, stop QEMU, and return to a regular pane. `9vmopen`
+  resumes directly to the frozen state — no boot. An unsaved VM is kept
+  automatically under its generated name, and paused VMs show `(paused)`
+  in the open list.
 - Run `9delete` in a VM or `9vmdelete` from any pane to delete a saved disk,
   after confirmation.
 
@@ -102,4 +104,6 @@ desktop session sockets. Files written to a saved VM disk persist in that VM;
 they do not modify host files. This is a VM boundary, not protection against
 host compromise through a QEMU or kernel vulnerability.
 
-Guest GUI applications have no display to attach to and will not be shown.
+Guest GUI applications have no display to attach to and will not be shown,
+unless the VM was started with `9vm-gui`, which gives the guest a QEMU GTK
+display window.

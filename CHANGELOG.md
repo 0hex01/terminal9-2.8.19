@@ -4,6 +4,11 @@
 
 - `9vm-gui` starts the Debian VM with a graphical QEMU display window
   alongside the serial console in the pane.
+- `9vmpause` is now a host-side pane command too, and no longer needs a
+  prior `9save` — unsaved VMs are kept under their generated name. Paused
+  VMs are marked `(paused)` in the `9open`/`9vmopen` pickers.
+- Bump the prepared Debian guest base to v4 so newly provisioned guests
+  gain the `9vm-gui` host-control command alongside the existing set.
 
 ## 2.8.18
 

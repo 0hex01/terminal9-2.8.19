@@ -23,8 +23,8 @@ import urllib.request
 
 IMAGE_NAME = "debian-13-genericcloud-amd64.qcow2"
 IMAGE_ROOT = "https://cloud.debian.org/images/cloud/trixie/latest"
-PREPARED_NAME = "terminal9-debian13-headless-v3.qcow2"
-INSTANCE_ID = "terminal9-headless-v3"
+PREPARED_NAME = "terminal9-debian13-headless-v4.qcow2"
+INSTANCE_ID = "terminal9-headless-v4"
 DISK_NAME = "terminal9-vm-encrypted.qcow2"
 LEGACY_DISK_NAME = "terminal9-vm.qcow2"
 DISK_SIZE = "24G"
@@ -40,7 +40,7 @@ SECRET_ID = "terminal9-vm-key"
 CONTROL_CODES = {
     "clear": b"C", "save": b"V", "open": b"O", "delete": b"D",
     "vm-open": b"Q", "vm-delete": b"X",
-    "vm-pause": b"U",
+    "vm-pause": b"U", "vm-gui": b"G",
     "private-on": b"P", "private-off": b"p", "private-status": b"?",
 }
 
@@ -56,6 +56,7 @@ commands = {
     "9vmopen": {"": "vm-open"},
     "9vmdelete": {"": "vm-delete"},
     "9vmpause": {"": "vm-pause"},
+    "9vm-gui": {"": "vm-gui"},
     "9private": {"on": "private-on", "off": "private-off",
                  "status": "private-status"},
 }
@@ -236,7 +237,7 @@ write_files:
 runcmd:
   - [systemctl, daemon-reload]
   - [systemctl, enable, serial-getty@ttyS0.service]
-  - [bash, -lc, "for c in 9clear 9save 9open 9delete 9vmopen 9vmdelete 9vmpause 9private; do ln -sf /usr/local/bin/terminal9-vm-control /usr/local/bin/$c; done"]
+  - [bash, -lc, "for c in 9clear 9save 9open 9delete 9vmopen 9vmdelete 9vmpause 9vm-gui 9private; do ln -sf /usr/local/bin/terminal9-vm-control /usr/local/bin/$c; done"]
   - [bash, -lc, "udevadm control --reload-rules; udevadm trigger --subsystem-match=virtio-ports"]
   - [mkdir, -p, /home/terminal9/Documents, /home/terminal9/Downloads, /home/terminal9/Projects, /home/terminal9/Workspace]
   - [chown, -R, terminal9:terminal9, /home/terminal9]

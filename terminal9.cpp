@@ -2411,8 +2411,12 @@ static GPtrArray *saved_vm_list(GtkWidget *combo, GPtrArray *exclude)
                  !g_file_test(legacy, G_FILE_TEST_IS_REGULAR)))
                 continue;
             g_autofree gchar *created = sandbox_conf_get(dir, "created");
-            g_autofree gchar *label = g_strdup_printf("%s — %s",
-                name, created ? created : "?");
+            g_autofree gchar *suspended_marker = g_build_filename(
+                dir, ".terminal9-vm-suspended", nullptr);
+            g_autofree gchar *label = g_strdup_printf("%s — %s%s",
+                name, created ? created : "?",
+                g_file_test(suspended_marker, G_FILE_TEST_IS_REGULAR)
+                    ? " (paused)" : "");
             if (!g_file_test(encrypted, G_FILE_TEST_IS_REGULAR)) {
                 gchar *legacy_label = g_strconcat(label, " (unencrypted legacy)", nullptr);
                 gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), legacy_label);
@@ -2552,8 +2556,14 @@ static const char *pane_action(GtkWidget *leaf, char op)
         if (!dir)
             return "This VM pane has no workspace";
         g_autofree gchar *saved = sandbox_conf_get(dir, "saved");
-        if (g_strcmp0(saved, "1") != 0)
-            return "Save this VM with 9save before pausing it";
+        if (g_strcmp0(saved, "1") != 0) {
+            // Pausing without a prior 9save keeps the workspace under its
+            // generated name — otherwise the paused disk would be discarded
+            // when the pane restores to a regular shell.
+            g_autofree gchar *base = g_path_get_basename(dir);
+            sandbox_conf_set(dir, "name", base);
+            sandbox_conf_set(dir, "saved", "1");
+        }
         g_autofree gchar *request = g_build_filename(
             dir, ".terminal9-vmpause-request", nullptr);
         if (g_file_test(request, G_FILE_TEST_EXISTS))

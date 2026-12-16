@@ -134,7 +134,7 @@ grants.
 | `9delete` | Delete saved sandbox state, or a VM disk when run inside a VM |
 | `9vmopen` | Open a saved VM disk from any pane; verify password first |
 | `9vmdelete` | Permanently delete a saved VM disk |
-| `9vmpause` | Save encrypted RAM/device state for a saved VM and return to a regular pane; resume with `9vmopen` |
+| `9vmpause` | Freeze encrypted RAM/device state and return to a regular pane; `9vmopen` resumes it (paused VMs show `(paused)`) |
 | `9sandbox-net on` | Request network in the sandbox via host-side sudo approval |
 | `9sandbox-net off` | Block sandbox traffic immediately |
 | `9sandbox-net status` | Report `off`, `pending`, or `on` |
@@ -197,8 +197,10 @@ Each VM workspace has its own copy-on-write disk.
 Unsaved disks are discarded when the pane closes; run `9save` inside the VM to
 keep one. Run `9open` from a VM to choose another saved VM, or `9vmopen` from
 any pane. Saved VM overlays are encrypted using a root-managed per-user key;
-legacy plaintext disks are retained as backups during conversion. Run `9save`
-before `9vmpause`. See [VM.md](VM.md) for lifecycle and isolation details.
+legacy plaintext disks are retained as backups during conversion. `9vmpause`
+freezes a VM's RAM/device state and returns to a regular pane; `9vmopen`
+resumes it exactly where it left off, and paused VMs are marked `(paused)`
+in the open list. See [VM.md](VM.md) for lifecycle and isolation details.
 
 `9ram` starts a new Terminal9 window with a temporary home/config/cache on
 `/dev/shm` and the host filesystem mounted read-only, then closes the current

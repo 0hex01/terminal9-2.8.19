@@ -29,6 +29,7 @@ assert "xfce" not in config and "lightdm" not in config
 assert "terminal9_vm_ready" in config
 assert "package_update: true" in config
 assert "9vmpause" in config
+assert "9vm-gui" in config
 assert "preserve_sources_list: true" in config
 assert "http://deb.debian.org/debian" in config
 assert "http://security.debian.org/debian-security" in config
@@ -40,9 +41,10 @@ assert "sudo apt update" in config and "sudo apt install package" in config
 net_config = vm.network_config().lower()
 assert "renderer: networkd" in net_config
 assert 'name: "en*"' in net_config and "dhcp4: true" in net_config
-assert vm.PREPARED_NAME.endswith("-v3.qcow2")
-assert vm.INSTANCE_ID == "terminal9-headless-v3"
+assert vm.PREPARED_NAME.endswith("-v4.qcow2")
+assert vm.INSTANCE_ID == "terminal9-headless-v4"
 assert vm.CONTROL_CODES["vm-pause"] == b"U"
+assert vm.CONTROL_CODES["vm-gui"] == b"G"
 assert vm.PAUSE_TAG == "terminal9-migration-v2"
 
 test_key = "/dev/shm/terminal9-test-key"
@@ -64,6 +66,12 @@ assert "-object" in command and f"secret,id={vm.SECRET_ID},file={test_key}" in c
 assert any(f"encrypt.key-secret={vm.SECRET_ID}" in arg for arg in command)
 assert "gtk" not in command
 assert "virtio-vga" not in command and "-vga" not in command
+
+with patch.object(vm, "require_tool", side_effect=lambda name: f"/usr/bin/{name}"), \
+     patch.object(vm.os, "access", return_value=False):
+    gui_command = vm.qemu_base_args(
+        "test-vm", "/tmp/terminal9-test.qcow2", key_file=test_key, gui=True)
+assert gui_command[gui_command.index("-display") + 1] == "gtk"
 assert "encrypted" in vm.DISK_NAME
 print("PASS: VM has path-aware Debian guest setup, DHCP/APT, signal-safe serial, and encrypted disks")
 
