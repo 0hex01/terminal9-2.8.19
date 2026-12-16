@@ -1,12 +1,14 @@
 # Terminal9 virtual machine
 
 `9vm` replaces the current pane with a headless Debian 13 virtual machine.
-The guest's serial console runs in the pane. `9vm-gui` does the same but
-gives QEMU a graphical display window for the guest's virtual console —
-the serial console still runs in the pane, so both views are live at once.
-Otherwise QEMU has no desktop session or host display integration. This is
-separate from `9sandbox`, which remains the offline bubblewrap sandbox
-described in [SANDBOX.md](SANDBOX.md).
+The guest's serial console runs in the pane. `9vm-gui` provisions a desktop
+variant instead: the same guest plus XFCE, LightDM auto-login to the
+`terminal9` desktop, and the Terminal9 package installed from the maintainer
+APT repository — QEMU's GTK display window shows the desktop, and the
+serial console still runs in the pane. Each variant has its own prepared
+base, so headless VMs stay small and provision quickly. This is separate
+from `9sandbox`, which remains the offline bubblewrap sandbox described in
+[SANDBOX.md](SANDBOX.md).
 
 ## First launch
 
@@ -105,9 +107,10 @@ they do not modify host files. This is a VM boundary, not protection against
 host compromise through a QEMU or kernel vulnerability.
 
 Guest GUI applications have no display to attach to and will not be shown,
-unless the VM was started with `9vm-gui`, which gives the guest a QEMU GTK
-display window. The display's virtual console (`tty1`) auto-logs in as
-`terminal9`, the same as the serial console in the pane; there is no
+unless the VM was started with `9vm-gui`, whose prepared guest runs an
+XFCE desktop with LightDM auto-login. The display's virtual console
+(`tty1`) also auto-logs in as `terminal9`, the same as the serial console
+in the pane; there is no
 password — the account is password-locked, and `sudo` is passwordless.
 Exiting the shell on either console powers the VM off. A GUI VM keeps its
 display preference when saved or paused: `9vmpause` closes the display

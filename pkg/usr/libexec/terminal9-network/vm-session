@@ -25,6 +25,8 @@ IMAGE_NAME = "debian-13-genericcloud-amd64.qcow2"
 IMAGE_ROOT = "https://cloud.debian.org/images/cloud/trixie/latest"
 PREPARED_NAME = "terminal9-debian13-headless-v5.qcow2"
 INSTANCE_ID = "terminal9-headless-v5"
+GUI_PREPARED_NAME = "terminal9-debian13-desktop-v1.qcow2"
+GUI_INSTANCE_ID = "terminal9-desktop-v1"
 DISK_NAME = "terminal9-vm-encrypted.qcow2"
 LEGACY_DISK_NAME = "terminal9-vm.qcow2"
 DISK_SIZE = "24G"
@@ -78,6 +80,30 @@ try:
     print(response.decode(errors="replace").strip())
 finally:
     os.close(fd)
+"""
+
+GUEST_HELP = r"""#!/bin/sh
+cat <<'HELP'
+Terminal9 VM commands
+
+  9help              Show this reference
+  9clear             Clear the pane screen and scrollback
+  9save              Save this VM disk by name (name/overwrite dialog)
+  9open              Open a different saved VM in the pane
+  9delete            Delete a saved VM disk after confirmation
+  9vmopen            Open or resume a saved VM from a host pane
+  9vmdelete          Permanently delete a saved VM disk
+  9vmpause           Freeze RAM/device state and return the pane to a
+                     regular shell; reopen with 9vmopen — paused VMs
+                     show (paused) in the open list
+  9vm-gui            Start a GUI VM from a host pane (this VM is already
+                     running, so it is a no-op inside a guest)
+  9private on|off|status   Toggle private output marking for this pane
+  exit               Shut down the VM and return to a regular shell
+
+  Consoles auto-login as terminal9 (passwordless sudo).
+  Direct console login is also available as: root / toor
+HELP
 """
 
 
@@ -149,8 +175,27 @@ def ensure_cloud_image(target_dir):
         os.close(lock_fd)
 
 
-def cloud_config():
+def cloud_config(gui=False):
     control = textwrap.indent(GUEST_CONTROL.strip(), "      ")
+    help_text = textwrap.indent(GUEST_HELP.strip(), "      ")
+    packages = ("""packages:
+  - curl
+  - ca-certificates
+  - task-xfce-desktop
+""" if gui else "")
+    lightdm = ("""  - path: /etc/lightdm/lightdm.conf.d/terminal9.conf
+    permissions: '0644'
+    content: |
+      [Seat:*]
+      autologin-user=terminal9
+      autologin-user-timeout=0
+""" if gui else "")
+    desktop_runcmd = ("""  - [install, -d, -m, "0755", /etc/apt/keyrings]
+  - [bash, -lc, "curl -fsSL https://0hex01.github.io/0hex01-apt-repo/0hex01.gpg -o /etc/apt/keyrings/0hex01.gpg && chmod 0644 /etc/apt/keyrings/0hex01.gpg"]
+  - [bash, -lc, "printf 'deb [arch=amd64 signed-by=/etc/apt/keyrings/0hex01.gpg] https://0hex01.github.io/0hex01-apt-repo stable main\\n' > /etc/apt/sources.list.d/0hex01.list"]
+  - [apt-get, update]
+  - [apt-get, install, -y, terminal9]
+""" if gui else "")
     return f"""#cloud-config
 disable_root: false
 ssh_pwauth: false
@@ -162,6 +207,7 @@ hostname: terminal9-vm
 package_update: true
 apt:
   preserve_sources_list: true
+{packages}
 users:
   - default
   - name: terminal9
@@ -182,6 +228,7 @@ write_files:
       [Service]
       ExecStart=
       ExecStart=-/sbin/agetty --autologin terminal9 --noclear %I $TERM
+{lightdm}
   - path: /etc/udev/rules.d/99-terminal9-vm-control.rules
     permissions: '0644'
     content: |
@@ -244,6 +291,10 @@ write_files:
     permissions: '0755'
     content: |
 {control}
+  - path: /usr/local/bin/9help
+    permissions: '0755'
+    content: |
+{help_text}
 runcmd:
   - [systemctl, daemon-reload]
   - [systemctl, enable, serial-getty@ttyS0.service]
@@ -252,7 +303,7 @@ runcmd:
   - [bash, -lc, "udevadm control --reload-rules; udevadm trigger --subsystem-match=virtio-ports"]
   - [mkdir, -p, /home/terminal9/Documents, /home/terminal9/Downloads, /home/terminal9/Projects, /home/terminal9/Workspace]
   - [chown, -R, terminal9:terminal9, /home/terminal9]
-  - [bash, -lc, "echo {READY_MARKER} >/dev/ttyS0; sleep 1; /usr/sbin/poweroff"]
+{desktop_runcmd}  - [bash, -lc, "echo {READY_MARKER} >/dev/ttyS0; sleep 1; /usr/sbin/poweroff"]
 """
 
 
@@ -303,8 +354,9 @@ def qemu_base_args(name, disk, seed=None, accel_mode=None, key_file=None,
     return args
 
 
-def prepare_base(target_dir):
-    prepared = os.path.join(target_dir, PREPARED_NAME)
+def prepare_base(target_dir, gui=False):
+    prepared = os.path.join(
+        target_dir, GUI_PREPARED_NAME if gui else PREPARED_NAME)
     if os.path.isfile(prepared) and os.path.getsize(prepared) > 100 * 1024 * 1024:
         return prepared
     qemu_img = require_tool("qemu-img")
@@ -316,9 +368,10 @@ def prepare_base(target_dir):
         user_data = os.path.join(tmp, "user-data")
         meta_data = os.path.join(tmp, "meta-data")
         net_data = os.path.join(tmp, "network-config")
-        Path(user_data).write_text(cloud_config(), encoding="utf-8")
+        Path(user_data).write_text(cloud_config(gui), encoding="utf-8")
         Path(meta_data).write_text(
-            f"instance-id: {INSTANCE_ID}\nlocal-hostname: terminal9-vm\n",
+            f"instance-id: {GUI_INSTANCE_ID if gui else INSTANCE_ID}\n"
+            "local-hostname: terminal9-vm\n",
             encoding="ascii",
         )
         Path(net_data).write_text(network_config(), encoding="ascii")
@@ -334,7 +387,7 @@ def prepare_base(target_dir):
         process = subprocess.Popen(command, stdin=None, stdout=subprocess.PIPE,
                                    stderr=subprocess.STDOUT, text=True, bufsize=1)
         ready = False
-        deadline = time.monotonic() + 600
+        deadline = time.monotonic() + (1800 if gui else 600)
         try:
             assert process.stdout is not None
             selector = selectors.DefaultSelector()
@@ -771,7 +824,7 @@ def run_vm_with_key(key_file, gui=False):
     for tool in ("qemu-img", "qemu-system-x86_64"):
         require_tool(tool)
     target_dir = vm_data_dir()
-    prepared = prepare_base(target_dir)
+    prepared = prepare_base(target_dir, gui=gui)
     workspace = os.environ.get("TERMINAL9_VM_DIR")
     if not workspace:
         raise RuntimeError("VM workspace is missing; start this session with 9vm")

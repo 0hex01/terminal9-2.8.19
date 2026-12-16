@@ -15,8 +15,12 @@
   for direct console login, printed to the pane when a GUI VM starts.
 - Persist each VM's display preference (`gui` flag in the workspace conf):
   `9vmpause` closes the GTK window with QEMU, and `9vmopen` reopens a
-  GUI VM's display instead of resuming headless. Prepared base bumps
-  to v5.
+  GUI VM's display instead of resuming headless.
+- `9vm-gui` provisions a separate desktop base (v1): XFCE + LightDM
+  auto-login plus the Terminal9 package installed from the maintainer
+  APT repository, while `9vm` keeps the lean headless base (v5).
+- Provision `9help` inside every guest with a VM-accurate command
+  reference.
 
 ## 2.8.18
 

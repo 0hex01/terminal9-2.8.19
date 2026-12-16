@@ -45,8 +45,18 @@ assert "renderer: networkd" in net_config
 assert 'name: "en*"' in net_config and "dhcp4: true" in net_config
 assert vm.PREPARED_NAME.endswith("-v5.qcow2")
 assert vm.INSTANCE_ID == "terminal9-headless-v5"
+assert vm.GUI_PREPARED_NAME.endswith("desktop-v1.qcow2")
+assert vm.GUI_INSTANCE_ID == "terminal9-desktop-v1"
 assert vm.CONTROL_CODES["vm-pause"] == b"U"
 assert vm.CONTROL_CODES["vm-gui"] == b"G"
+
+gui_config = vm.cloud_config(gui=True).lower()
+assert "lightdm" in gui_config and "autologin-user=terminal9" in gui_config
+assert "task-xfce-desktop" in gui_config
+assert "0hex01.github.io/0hex01-apt-repo" in gui_config
+assert "install, -y, terminal9" in gui_config
+assert "9help" in config and "9help" in gui_config
+assert "lightdm" not in config and "task-xfce-desktop" not in config
 assert vm.PAUSE_TAG == "terminal9-migration-v2"
 
 test_key = "/dev/shm/terminal9-test-key"
