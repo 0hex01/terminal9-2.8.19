@@ -39,6 +39,10 @@
   "no screens found" because no video driver claimed virtio-gpu
   (vesa refuses kernel-bound devices). The self-upgrade check now
   runs per-package so partially-provisioned guests heal too.
+- Install linux-image-amd64 in GUI guests and purge the cloud kernel —
+  Debian's cloud kernel ships zero DRM/GPU drivers, so X could never
+  find a screen. Self-upgrading guests reboot automatically after the
+  swap (9vm-gui VMs no longer pass -no-reboot).
 
 ## 2.8.18
 

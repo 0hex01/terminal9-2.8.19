@@ -114,16 +114,26 @@ flag=/sys/firmware/qemu_fw_cfg/by_name/opt/terminal9.gui/raw
 [ -f "$flag" ] || exit 0
 # Re-run whenever any part of the desktop stack is missing — the check
 # is cheap and heals guests provisioned before a package was added.
+# The Debian cloud kernel ships no DRM/GPU drivers at all, so a GUI
+# guest also needs the standard kernel installed and booted.
 need=0
 for p in task-xfce-desktop lightdm xserver-xorg-video-all \
          xserver-xorg-input-libinput; do
     dpkg -s "$p" >/dev/null 2>&1 || need=1
 done
+uname -r | grep -q -- '-cloud-amd64$' && need=1
 [ "$need" = 1 ] || exit 0
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y curl ca-certificates task-xfce-desktop lightdm \
-    xserver-xorg-video-all xserver-xorg-input-libinput
+    xserver-xorg-video-all xserver-xorg-input-libinput linux-image-amd64
+# Swap off the driverless cloud kernel; the running kernel keeps working
+# until the reboot below. The debconf pre-answer is required — removing
+# the running kernel otherwise defaults to abort.
+for p in $(dpkg-query -W 'linux-image-*-cloud-amd64' 2>/dev/null | cut -f1); do
+    echo "$p $p/postrm/removing-running-kernel boolean false" | debconf-set-selections
+done
+apt-get purge -y 'linux-image-*-cloud-amd64' || true
 install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://0hex01.github.io/0hex01-apt-repo/0hex01.gpg \
     -o /etc/apt/keyrings/0hex01.gpg && chmod 0644 /etc/apt/keyrings/0hex01.gpg
@@ -135,7 +145,12 @@ systemctl set-default graphical.target
 mkdir -p /etc/lightdm/lightdm.conf.d
 printf '[Seat:*]\nautologin-user=terminal9\nautologin-user-timeout=0\n' \
     > /etc/lightdm/lightdm.conf.d/terminal9.conf
-systemctl enable --now lightdm
+systemctl enable lightdm
+if uname -r | grep -q -- '-cloud-amd64$'; then
+    systemctl reboot
+else
+    systemctl start lightdm
+fi
 """
 
 GUEST_DESKTOP_UNIT = """[Unit]
@@ -229,6 +244,7 @@ def cloud_config(gui=False):
   - task-xfce-desktop
   - xserver-xorg-video-all
   - xserver-xorg-input-libinput
+  - linux-image-amd64
 """ if gui else "")
     lightdm = ("""  - path: /etc/lightdm/lightdm.conf.d/terminal9.conf
     permissions: '0644'
@@ -239,6 +255,7 @@ def cloud_config(gui=False):
 """ if gui else "")
     desktop_runcmd = ("""  - [systemctl, set-default, graphical.target]
   - [systemctl, enable, lightdm.service]
+  - [bash, -lc, "for p in $(dpkg-query -W 'linux-image-*-cloud-amd64' 2>/dev/null | cut -f1); do echo \\\"$p $p/postrm/removing-running-kernel boolean false\\\" | debconf-set-selections; done; DEBIAN_FRONTEND=noninteractive apt-get purge -y 'linux-image-*-cloud-amd64' || true"]
   - [install, -d, -m, "0755", /etc/apt/keyrings]
   - [bash, -lc, "curl -fsSL https://0hex01.github.io/0hex01-apt-repo/0hex01.gpg -o /etc/apt/keyrings/0hex01.gpg && chmod 0644 /etc/apt/keyrings/0hex01.gpg"]
   - [bash, -lc, "printf 'deb [arch=amd64 signed-by=/etc/apt/keyrings/0hex01.gpg] https://0hex01.github.io/0hex01-apt-repo stable main\\n' > /etc/apt/sources.list.d/0hex01.list"]
@@ -413,7 +430,9 @@ def qemu_base_args(name, disk, seed=None, accel_mode=None, key_file=None,
            "-device", "virtio-keyboard-pci"] if gui else []),
         "-chardev", "stdio,id=serial0,signal=off",
         "-serial", "chardev:serial0", "-monitor", "none",
-        "-no-reboot",
+        # GUI guests reboot for real (the desktop self-upgrade swaps the
+        # cloud kernel and needs a reboot); headless guests exit instead.
+        *([] if gui else ["-no-reboot"]),
     ])
     if incoming:
         args.extend(["-incoming", incoming])
