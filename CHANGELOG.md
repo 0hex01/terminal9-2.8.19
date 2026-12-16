@@ -43,6 +43,8 @@
   Debian's cloud kernel ships zero DRM/GPU drivers, so X could never
   find a screen. Self-upgrading guests reboot automatically after the
   swap (9vm-gui VMs no longer pass -no-reboot).
+- Bump the desktop base to v5 — v4 provisioned before the kernel swap
+  landed and would keep booting the driverless cloud kernel.
 
 ## 2.8.18
 

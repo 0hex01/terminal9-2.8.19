@@ -47,8 +47,8 @@ assert "renderer: networkd" in net_config
 assert 'name: "en*"' in net_config and "dhcp4: true" in net_config
 assert vm.PREPARED_NAME.endswith("-v6.qcow2")
 assert vm.INSTANCE_ID == "terminal9-headless-v6"
-assert vm.GUI_PREPARED_NAME.endswith("desktop-v4.qcow2")
-assert vm.GUI_INSTANCE_ID == "terminal9-desktop-v4"
+assert vm.GUI_PREPARED_NAME.endswith("desktop-v5.qcow2")
+assert vm.GUI_INSTANCE_ID == "terminal9-desktop-v5"
 assert vm.CONTROL_CODES["vm-pause"] == b"U"
 assert vm.CONTROL_CODES["vm-gui"] == b"G"
 
