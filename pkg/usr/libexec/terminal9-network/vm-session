@@ -182,6 +182,7 @@ def cloud_config(gui=False):
   - curl
   - ca-certificates
   - task-xfce-desktop
+  - xserver-xorg-input-libinput
 """ if gui else "")
     lightdm = ("""  - path: /etc/lightdm/lightdm.conf.d/terminal9.conf
     permissions: '0644'
@@ -344,13 +345,16 @@ def qemu_base_args(name, disk, seed=None, accel_mode=None, key_file=None,
     args.extend([
         "-drive", drive,
         "-nic", "user,model=virtio-net-pci,restrict=off",
-        "-display", "gtk" if gui else "none",
-        # USB tablet gives the GTK window absolute pointer tracking (host
-        # mouse and trackpad alike); the default PS/2 mouse is relative and
-        # barely usable there. virtio-vga gives the desktop proper
-        # resolution modes via the guest's modesetting driver.
+        "-display", "gtk,grab-on-hover=on" if gui else "none",
+        # USB tablet + virtio input devices give the GTK window absolute
+        # pointer tracking (host mouse and trackpad alike) through two
+        # independent paths; the default PS/2 mouse is relative and barely
+        # usable there. virtio-vga gives the desktop proper resolution
+        # modes via the guest's modesetting driver.
         *(["-vga", "virtio",
-           "-device", "qemu-xhci", "-device", "usb-tablet"] if gui else []),
+           "-device", "qemu-xhci", "-device", "usb-tablet",
+           "-device", "virtio-tablet-pci",
+           "-device", "virtio-keyboard-pci"] if gui else []),
         "-chardev", "stdio,id=serial0,signal=off",
         "-serial", "chardev:serial0", "-monitor", "none",
         "-no-reboot",

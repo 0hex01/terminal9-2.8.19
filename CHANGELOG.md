@@ -27,6 +27,9 @@
 - Bump the desktop base to v2: explicit graphical.target + lightdm
   enablement so GUI guests boot straight into the XFCE desktop, and
   virtio-vga for proper display resolution.
+- Add virtio-tablet/virtio-keyboard input devices and GTK grab-on-hover,
+  and pin xserver-xorg-input-libinput in desktop guests — pointer input
+  now works in X sessions regardless of the guest's USB stack state.
 
 ## 2.8.18
 
