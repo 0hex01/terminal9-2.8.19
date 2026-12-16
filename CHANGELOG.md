@@ -35,6 +35,10 @@
   XFCE/LightDM/Terminal9 desktop stack on any guest that lacks one —
   headless guests self-convert on their first 9vm-gui boot. Bases
   bump to headless-v6 / desktop-v3.
+- Desktop v4: install xserver-xorg-video-all — Xorg was dying with
+  "no screens found" because no video driver claimed virtio-gpu
+  (vesa refuses kernel-bound devices). The self-upgrade check now
+  runs per-package so partially-provisioned guests heal too.
 
 ## 2.8.18
 

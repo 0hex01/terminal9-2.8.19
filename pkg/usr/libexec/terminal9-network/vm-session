@@ -25,8 +25,8 @@ IMAGE_NAME = "debian-13-genericcloud-amd64.qcow2"
 IMAGE_ROOT = "https://cloud.debian.org/images/cloud/trixie/latest"
 PREPARED_NAME = "terminal9-debian13-headless-v6.qcow2"
 INSTANCE_ID = "terminal9-headless-v6"
-GUI_PREPARED_NAME = "terminal9-debian13-desktop-v3.qcow2"
-GUI_INSTANCE_ID = "terminal9-desktop-v3"
+GUI_PREPARED_NAME = "terminal9-debian13-desktop-v4.qcow2"
+GUI_INSTANCE_ID = "terminal9-desktop-v4"
 DISK_NAME = "terminal9-vm-encrypted.qcow2"
 LEGACY_DISK_NAME = "terminal9-vm.qcow2"
 DISK_SIZE = "24G"
@@ -112,11 +112,18 @@ HELP
 GUEST_DESKTOP_SETUP = r"""#!/bin/sh
 flag=/sys/firmware/qemu_fw_cfg/by_name/opt/terminal9.gui/raw
 [ -f "$flag" ] || exit 0
-command -v lightdm >/dev/null 2>&1 && exit 0
+# Re-run whenever any part of the desktop stack is missing — the check
+# is cheap and heals guests provisioned before a package was added.
+need=0
+for p in task-xfce-desktop lightdm xserver-xorg-video-all \
+         xserver-xorg-input-libinput; do
+    dpkg -s "$p" >/dev/null 2>&1 || need=1
+done
+[ "$need" = 1 ] || exit 0
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y curl ca-certificates task-xfce-desktop lightdm \
-    xserver-xorg-input-libinput
+    xserver-xorg-video-all xserver-xorg-input-libinput
 install -d -m 0755 /etc/apt/keyrings
 curl -fsSL https://0hex01.github.io/0hex01-apt-repo/0hex01.gpg \
     -o /etc/apt/keyrings/0hex01.gpg && chmod 0644 /etc/apt/keyrings/0hex01.gpg
@@ -220,6 +227,7 @@ def cloud_config(gui=False):
   - curl
   - ca-certificates
   - task-xfce-desktop
+  - xserver-xorg-video-all
   - xserver-xorg-input-libinput
 """ if gui else "")
     lightdm = ("""  - path: /etc/lightdm/lightdm.conf.d/terminal9.conf
