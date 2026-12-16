@@ -19,8 +19,8 @@ is started.
 
 Terminal9 downloads Debian's generic-cloud qcow2 image and verifies it against
 Debian's published SHA-512 manifest. Cloud-init prepares a guest with a
-`terminal9` account, passwordless `sudo`, serial auto-login, and Terminal9's
-restricted host-control commands. The image download is about 330 MiB and may
+`terminal9` account, passwordless `sudo`, console auto-login, and Terminal9's
+restricted host-control commands. The `root` account password is `toor`. The image download is about 330 MiB and may
 take several minutes.
 
 The prepared guest configures DHCP on its QEMU network interface and installs
@@ -109,4 +109,6 @@ unless the VM was started with `9vm-gui`, which gives the guest a QEMU GTK
 display window. The display's virtual console (`tty1`) auto-logs in as
 `terminal9`, the same as the serial console in the pane; there is no
 password — the account is password-locked, and `sudo` is passwordless.
-Exiting the shell on either console powers the VM off.
+Exiting the shell on either console powers the VM off. A GUI VM keeps its
+display preference when saved or paused: `9vmpause` closes the display
+window along with QEMU, and `9vmopen` reopens it.

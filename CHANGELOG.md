@@ -11,7 +11,12 @@
   gain the `9vm-gui` host-control command alongside the existing set.
 - Auto-login `terminal9` on the guest's virtual console (`tty1`) so the
   `9vm-gui` display window lands on a shell instead of an unusable login
-  prompt — the account is password-locked, matching the serial console.
+  prompt — matching the serial console. `root` also gets password `toor`
+  for direct console login, printed to the pane when a GUI VM starts.
+- Persist each VM's display preference (`gui` flag in the workspace conf):
+  `9vmpause` closes the GTK window with QEMU, and `9vmopen` reopens a
+  GUI VM's display instead of resuming headless. Prepared base bumps
+  to v5.
 
 ## 2.8.18
 

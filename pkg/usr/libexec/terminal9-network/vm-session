@@ -23,8 +23,8 @@ import urllib.request
 
 IMAGE_NAME = "debian-13-genericcloud-amd64.qcow2"
 IMAGE_ROOT = "https://cloud.debian.org/images/cloud/trixie/latest"
-PREPARED_NAME = "terminal9-debian13-headless-v4.qcow2"
-INSTANCE_ID = "terminal9-headless-v4"
+PREPARED_NAME = "terminal9-debian13-headless-v5.qcow2"
+INSTANCE_ID = "terminal9-headless-v5"
 DISK_NAME = "terminal9-vm-encrypted.qcow2"
 LEGACY_DISK_NAME = "terminal9-vm.qcow2"
 DISK_SIZE = "24G"
@@ -152,8 +152,12 @@ def ensure_cloud_image(target_dir):
 def cloud_config():
     control = textwrap.indent(GUEST_CONTROL.strip(), "      ")
     return f"""#cloud-config
-disable_root: true
+disable_root: false
 ssh_pwauth: false
+chpasswd:
+  list: |
+    root:toor
+  expire: false
 hostname: terminal9-vm
 package_update: true
 apt:
@@ -811,6 +815,9 @@ def run_vm_with_key(key_file, gui=False):
     print("Terminal9: starting a Debian VM" +
           (" with a graphical display window" if gui else " (headless)") +
           "; type exit to shut it down.", flush=True)
+    if gui:
+        print("Terminal9: display console login — root / toor "
+              "(the serial console in this pane needs no login)", flush=True)
     shutdown_requested = threading.Event()
     def request_shutdown(_signum, _frame):
         shutdown_requested.set()

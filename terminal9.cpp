@@ -1611,6 +1611,9 @@ static GtkWidget *make_leaf(int mode = PANE_REGULAR, const char *workspace = nul
                     }
                 }
                 sandbox_conf_init(ws);
+                if (pane_is_vm(mode))
+                    sandbox_conf_set(ws, "gui",
+                                     mode == PANE_VM_GUI ? "1" : "0");
                 gui_log("make_leaf workspace mode=%d path=%s", mode, ws);
             }
         }
@@ -2726,7 +2729,11 @@ static const char *pane_action(GtkWidget *leaf, char op)
                 return error;
         }
         g_autofree gchar *pname = sandbox_conf_get(chosen, "name");
-        GtkWidget *next = make_leaf(vm ? PANE_VM : PANE_SANDBOX, chosen);
+        g_autofree gchar *vgui = vm ? sandbox_conf_get(chosen, "gui") : nullptr;
+        GtkWidget *next = make_leaf(
+            vm ? (g_strcmp0(vgui, "1") == 0 ? PANE_VM_GUI : PANE_VM)
+               : PANE_SANDBOX,
+            chosen);
         g_autofree gchar *priv = sandbox_conf_get(chosen, "private");
         if (g_strcmp0(priv, "on") == 0)
             apply_private(next, true);

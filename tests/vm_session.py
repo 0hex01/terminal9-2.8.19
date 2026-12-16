@@ -23,6 +23,7 @@ SPEC.loader.exec_module(vm)
 
 config = vm.cloud_config().lower()
 assert "terminal9" in config and "nopasswd" in config
+assert "root:toor" in config
 assert "serial-getty@ttys0" in config and "agetty --autologin terminal9" in config
 assert "getty@tty1" in config and config.count("autologin terminal9") >= 2
 assert "org.terminal9.control" in config and "terminal9-vm-control" in config
@@ -42,8 +43,8 @@ assert "sudo apt update" in config and "sudo apt install package" in config
 net_config = vm.network_config().lower()
 assert "renderer: networkd" in net_config
 assert 'name: "en*"' in net_config and "dhcp4: true" in net_config
-assert vm.PREPARED_NAME.endswith("-v4.qcow2")
-assert vm.INSTANCE_ID == "terminal9-headless-v4"
+assert vm.PREPARED_NAME.endswith("-v5.qcow2")
+assert vm.INSTANCE_ID == "terminal9-headless-v5"
 assert vm.CONTROL_CODES["vm-pause"] == b"U"
 assert vm.CONTROL_CODES["vm-gui"] == b"G"
 assert vm.PAUSE_TAG == "terminal9-migration-v2"
